@@ -90,6 +90,35 @@ class VideoReaderTest(unittest.TestCase):
           )
       )
 
+  @mock.patch("utils.video_reader.subprocess.check_output")
+  def test_load_video_1p0_uses_argv_list_without_shell(
+      self, mock_check_output
+  ):
+    path = "video path;with $(touch /tmp/evil).mp4"
+
+    def populate_files(cmd, **kwargs):
+      self.assertIsInstance(cmd, list)
+      self.assertIn(path, cmd)
+      self.assertNotIn("shell", kwargs)
+      y_indices = [i for i, x in enumerate(cmd) if x == "-y"]
+      temp_file_1 = cmd[y_indices[0] + 1]
+      temp_file_2 = cmd[y_indices[1] + 1]
+      with open(temp_file_1, "wb") as f1, open(temp_file_2, "wb") as f2:
+        f1.write(bytes(1280 * 720 * 3))
+        f2.write(bytes(496 * 496 * 3))
+      return b""
+
+    mock_check_output.side_effect = populate_files
+    video, video_small = video_reader.load_video_1p0(
+        path, video_length=1, video_fps=1
+    )
+    self.assertEqual(mock_check_output.call_count, 1)
+    args, kwargs = mock_check_output.call_args
+    self.assertIsInstance(args[0], list)
+    self.assertNotIn("shell", kwargs)
+    self.assertEqual(video.shape, (1, 1, 720, 1280, 3))
+    self.assertEqual(video_small.shape, (1, 1, 496, 496, 3))
+
 
 if __name__ == "__main__":
   unittest.main()

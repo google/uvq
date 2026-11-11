@@ -73,20 +73,41 @@ def load_video_1p0(
       f"format=rgb24,split=2[out1][tmp],"
       f"[tmp]scale={input_width_content}:{input_height_content}:flags=bilinear[out2]"
   )
-  cmd = (
-      f"{ffmpeg_path}  -i {filepath} -filter_complex \"{filter_complex}\""
-      f" -map [out1] -r {video_fps} -f rawvideo -pix_fmt rgb24 -y {temp_filename}"
-      f" -map [out2] -r {video_fps} -f rawvideo -pix_fmt rgb24 -y"
-      f" {temp_filename_small}"
-  )
+  cmd = [
+      ffmpeg_path,
+      "-i",
+      filepath,
+      "-filter_complex",
+      filter_complex,
+      "-map",
+      "[out1]",
+      "-r",
+      str(video_fps),
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "rgb24",
+      "-y",
+      temp_filename,
+      "-map",
+      "[out2]",
+      "-r",
+      str(video_fps),
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "rgb24",
+      "-y",
+      temp_filename_small,
+  ]
 
   try:
-    logging.info("Run with cmd:% s\n", cmd)
-    subprocess.check_output(cmd, stderr=subprocess.STDOUT, shell=True)
+    logging.info("Run with cmd: %s\n", subprocess.list2cmdline(cmd))
+    subprocess.check_output(cmd, stderr=subprocess.STDOUT)
   except subprocess.CalledProcessError as error:
     logging.fatal(
         "Run with cmd: %s \n terminated with return code %s\n%s",
-        cmd,
+        subprocess.list2cmdline(cmd),
         str(error.returncode),
         error.output,
     )
